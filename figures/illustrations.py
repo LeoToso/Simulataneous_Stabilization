@@ -167,7 +167,8 @@ def _R2(a):
 
 def _arrow(ax, p, q, color=BLACK, lw=2.0, ms=18, rad=0.0, ls="-"):
     ax.add_patch(patches.FancyArrowPatch(p, q, arrowstyle="-|>", mutation_scale=ms, color=color,
-                                         lw=lw, ls=ls, connectionstyle=f"arc3,rad={rad}"))
+                                         lw=lw, ls=ls, connectionstyle=f"arc3,rad={rad}",
+                                         zorder=6))
 
 
 def _angle(ax, c, r, a0, a1, label, color=BLACK, off=1.35, fs=18):
@@ -188,13 +189,15 @@ def _ground(ax, x0, x1, y=0.0, n=14):
 PANEL_W, PANEL_H = 5.0, 6.6          # every schematic uses the same scale
 
 
-def _setup(ax, xc, y0, title, state):
-    ax.set_xlim(xc - PANEL_W / 2, xc + PANEL_W / 2)
-    ax.set_ylim(y0, y0 + PANEL_H)
+PANEL_Y0 = -0.9                      # same for every panel: the ground (y = 0) lines up
+
+
+def _setup(ax, title):
+    ax.set_xlim(-PANEL_W / 2, PANEL_W / 2)
+    ax.set_ylim(PANEL_Y0, PANEL_Y0 + PANEL_H)
     ax.set_aspect("equal")
     ax.axis("off")
     ax.text(0.5, -0.02, title, transform=ax.transAxes, ha="center", va="top", fontsize=19)
-    ax.text(0.03, 0.98, state, transform=ax.transAxes, ha="left", va="top", fontsize=17)
 
 
 def _pendulum(ax):
@@ -207,7 +210,7 @@ def _pendulum(ax):
     ax.add_patch(patches.Circle(tip, 0.28, color=BLUE, zorder=3))
     ax.text(tip[0] - 0.55, tip[1] + 0.2, r"$m$", color=BLUE, fontsize=20)
     mid = tip / 2
-    ax.text(mid[0] - 0.55, mid[1] - 0.1, r"$\ell$", color=BLUE, fontsize=20)
+    ax.text(mid[0] - 0.6, mid[1] - 0.1, r"$L$", color=BLUE, fontsize=20)
     ax.add_patch(patches.Circle((0, 0), 0.09, color=BLACK, zorder=4))
     _angle(ax, (0, 0), 1.1, 90, 90 + 22, r"$\varphi$")
     ax.add_patch(patches.FancyArrowPatch((0.42, 0.12), (-0.05, 0.45), arrowstyle="-|>",
@@ -216,8 +219,7 @@ def _pendulum(ax):
     ax.text(0.55, 0.35, r"$u$", fontsize=20)
     _arrow(ax, (1.15, 2.6), (1.15, 1.9), color=GRAY, lw=1.5, ms=14)
     ax.text(1.3, 2.15, r"$g$", color=GRAY, fontsize=18)
-    _setup(ax, 0.0, -0.6, "Inverted pendulum\n" + r"$(d_{\mathsf{X}}=2,\ d_{\mathsf{U}}=1,\ \ell=1)$",
-           r"$x=(\varphi,\dot\varphi)$")
+    _setup(ax, "Inverted pendulum\n" + r"$(d_{\mathsf{X}}=2,\ d_{\mathsf{U}}=1,\ \ell=1)$")
 
 
 def _cartpole(ax):
@@ -237,7 +239,7 @@ def _cartpole(ax):
     ax.add_patch(patches.Circle(tip, 0.24, color=BLUE, zorder=3))
     ax.text(tip[0] - 0.65, tip[1] + 0.1, r"$m_p$", color=BLUE, fontsize=20)
     mid = (base + tip) / 2
-    ax.text(mid[0] - 0.5, mid[1] - 0.1, r"$\ell$", color=BLUE, fontsize=20)
+    ax.text(mid[0] - 0.55, mid[1] - 0.1, r"$L$", color=BLUE, fontsize=20)
     ax.add_patch(patches.Circle(base, 0.08, color=BLACK, zorder=4))
     _angle(ax, base, 0.9, 90, 110, r"$\varphi$")
     _arrow(ax, (cx - w / 2 - 1.1, 0.55), (cx - w / 2 - 0.05, 0.55), lw=2.2)
@@ -245,54 +247,52 @@ def _cartpole(ax):
     ax.plot([-1.9, -1.9], [-0.05, -0.45], color=BLACK, lw=1)
     _arrow(ax, (-1.9, -0.32), (cx, -0.32), lw=1.3, ms=12)
     ax.text(-0.9, -0.62, r"$p$", fontsize=19)
-    _setup(ax, 0.0, -0.9, "Cart-pole\n" + r"$(d_{\mathsf{X}}=4,\ d_{\mathsf{U}}=1,\ \ell=3)$",
-           r"$x=(p,\dot p,\varphi,\dot\varphi)$")
+    _setup(ax, "Cart-pole\n" + r"$(d_{\mathsf{X}}=4,\ d_{\mathsf{U}}=1,\ \ell=3)$")
 
 
 def _launch(ax):
     th = np.deg2rad(18)                  # pitch angle from the vertical
     Rb = _R2(th)                         # body frame: +y along the body axis
-    g0 = np.array([0.0, 0.3])            # gimbal point
+    g0 = np.array([0.0, 0.6])            # gimbal point
     T = lambda pts: (Rb @ np.asarray(pts, float).T).T + g0
+    axis = Rb @ np.array([0, 1.0])
+    side = Rb @ np.array([1.0, 0])
     Lb, wb = 3.3, 0.55
+    # vertical reference and extended body axis; the pitch angle theta lies between them
+    ax.plot([g0[0], g0[0]], [g0[1], g0[1] + 4.85], color=GRAY, ls="--", lw=1.2)
+    ax.plot(*np.c_[g0, g0 + 4.85 * axis], color=GRAY, ls="-.", lw=1.2)
     body = T([[-wb / 2, 0], [wb / 2, 0], [wb / 2, Lb], [0, Lb + 0.7], [-wb / 2, Lb]])
-    ax.add_patch(patches.Polygon(body, closed=True, fc="#DDE3FF", ec=BLACK, lw=1.8))
+    ax.add_patch(patches.Polygon(body, closed=True, fc="#DDE3FF", ec=BLACK, lw=1.8, zorder=2))
     for sgn in (-1, 1):
         fin = T([[sgn * wb / 2, 0.0], [sgn * (wb / 2 + 0.35), -0.15], [sgn * wb / 2, 0.7]])
-        ax.add_patch(patches.Polygon(fin, closed=True, fc="#B9C3F5", ec=BLACK, lw=1.4))
-    # vertical reference and pitch angle theta
-    ax.plot([g0[0], g0[0]], [g0[1], g0[1] + 3.9], color=GRAY, ls="--", lw=1.2)
-    _angle(ax, g0, 1.9, 90, 90 + np.rad2deg(th), r"$\theta$", off=1.13)
+        ax.add_patch(patches.Polygon(fin, closed=True, fc="#B9C3F5", ec=BLACK, lw=1.4, zorder=2))
+    _angle(ax, g0, 4.5, 90, 90 + np.rad2deg(th), r"$\theta$", off=1.065)
     # thrust deflected by the gimbal angle delta = u
     dl = np.deg2rad(14)
     tdir = Rb @ _R2(-dl) @ np.array([0, 1.0])
-    ax.plot(*np.c_[g0, g0 - 1.25 * (Rb @ np.array([0, 1.0]))], color=GRAY, ls=":", lw=1.2)
+    ax.plot(*np.c_[g0, g0 - 1.25 * axis], color=GRAY, ls=":", lw=1.2)
     _arrow(ax, g0 - 1.25 * tdir, g0 - 0.05 * tdir, color=BLUE, lw=2.4)
     ax.text(*(g0 - 1.25 * tdir + np.array([0.15, -0.1])), r"$T$", color=BLUE, fontsize=19)
-    ax.text(*(g0 + np.array([-0.95, -0.85])), r"$u=\delta$", fontsize=18)
+    ax.text(*(g0 + np.array([-1.0, -0.85])), r"$u=\delta$", fontsize=18)
     # centre of gravity and centre of pressure
     cg, cp = T([[0, 1.4]])[0], T([[0, 2.5]])[0]
     ax.add_patch(patches.Circle(cg, 0.12, fc="white", ec=BLACK, lw=1.5, zorder=4))
     ax.add_patch(patches.Wedge(cg, 0.12, 0, 90, color=BLACK, zorder=5))
     ax.add_patch(patches.Wedge(cg, 0.12, 180, 270, color=BLACK, zorder=5))
     ax.plot(*cp, marker="P", color=BLACK, ms=9, zorder=5)
-    side = Rb @ np.array([1.0, 0])
     for pt, lab, d in ((cg, r"$x_{cg}$", 0.6), (cp, r"$x_{cp}$", 1.25)):
         a, b = g0 + d * side, pt + d * side
         ax.annotate("", b, a, arrowprops=dict(arrowstyle="<->", color=BLUE, lw=1.3))
         ax.plot(*np.c_[pt, b], color=BLUE, lw=0.7, ls=":")
         ax.text(*((a + b) / 2 + 0.12 * side + np.array([0.05, 0.0])), lab, color=BLUE,
                 fontsize=17, ha="left", va="center")
-    # velocity and angle of attack
+    # velocity and aerodynamic normal force at the centre of pressure
     vdir = Rb @ _R2(-np.deg2rad(28)) @ np.array([0, 1.0])
-    _arrow(ax, cp, cp + 1.5 * vdir, color=BLUE, lw=2.0)
-    ax.text(*(cp + 1.55 * vdir + np.array([0.08, 0.0])), r"$V$", color=BLUE, fontsize=19)
-    _angle(ax, cp, 1.05, 90 + np.rad2deg(th) - 28, 90 + np.rad2deg(th), r"$\alpha$", off=0.75, fs=17)
+    _arrow(ax, cp, cp + 1.3 * vdir, color=BLUE, lw=2.0)
+    ax.text(*(cp + 1.35 * vdir + np.array([0.1, -0.1])), r"$V$", color=BLUE, fontsize=19)
     _arrow(ax, cp, cp - 1.0 * side, color=BLUE, lw=1.6, ms=14)
     ax.text(*(cp - 1.25 * side + np.array([-0.1, 0.1])), r"$N_\alpha$", color=BLUE, fontsize=17)
-    ax.text(0.03, 0.89, r"$m,\ I_y$", transform=ax.transAxes, color=BLUE, fontsize=17, va="top")
-    _setup(ax, 0.0, -1.2, "Launch vehicle\n" + r"$(d_{\mathsf{X}}=3,\ d_{\mathsf{U}}=1,\ \ell=2)$",
-           r"$x=(\theta,\dot\theta,\alpha)$")
+    _setup(ax, "Launch vehicle\n" + r"$(d_{\mathsf{X}}=3,\ d_{\mathsf{U}}=1,\ \ell=2)$")
 
 
 def _flexarm(ax):
@@ -310,27 +310,21 @@ def _flexarm(ax):
         ax.plot(*pts[k:k + 2].T, color="#3B4CC0", lw=5, solid_capstyle="butt")
     ax.scatter(pts[:-1, 0], pts[:-1, 1], s=22, color=BLACK, zorder=4)
     # torque u at every joint (a few drawn)
-    for k in (0, 7, 13):
+    for k in (7,):
         c = pts[k]
         ax.add_patch(patches.FancyArrowPatch(c + np.array([0.4, -0.12]), c + np.array([0.36, 0.38]),
                                              arrowstyle="-|>", mutation_scale=15, color=BLACK,
                                              lw=1.7, connectionstyle="arc3,rad=0.8"))
     ax.text(pts[7][0] + 0.62, pts[7][1] + 0.05, r"$u$", fontsize=20)
-    # one joint angle, section length and mass, spring
+    # one joint angle q_i (relative angle between consecutive sections)
     k = 14
-    ax.plot(*np.c_[pts[k], pts[k] + 0.55 * (pts[k] - pts[k - 1]) / L], color=GRAY, ls=":", lw=1.2)
-    a_prev = np.rad2deg(np.arctan2(*(pts[k] - pts[k - 1])[::-1]))
-    a_next = np.rad2deg(np.arctan2(*(pts[k + 1] - pts[k])[::-1]))
-    _angle(ax, pts[k], 0.42, a_prev, a_next, "", fs=17)
-    ax.text(pts[k][0] + 0.25, pts[k][1] + 0.35, r"$q_i$", fontsize=18)
+    ax.annotate(r"$q_i$", xy=pts[k], xytext=pts[k] + np.array([0.55, 0.35]), fontsize=19,
+                arrowprops=dict(arrowstyle="-", color=BLACK, lw=1.0, shrinkA=2, shrinkB=4))
     m = (pts[18] + pts[19]) / 2
-    ax.text(m[0] - 0.75, m[1] + 0.05, r"$\bar m,\,\ell_s$", color=BLUE, fontsize=17)
-    ax.text(pts[9][0] - 1.05, pts[9][1], r"$\kappa k_i$", color=BLUE, fontsize=17)
-    ax.text(pts[4][0] - 1.0, pts[4][1], r"$c_0,c_1$", color=BLUE, fontsize=17)
+    ax.text(m[0] - 0.8, m[1] + 0.05, r"$\bar m,\,L_s$", color=BLUE, fontsize=18)
     _arrow(ax, (1.0, 4.4), (1.0, 3.7), color=GRAY, lw=1.5, ms=14)
     ax.text(1.15, 3.95, r"$g$", color=GRAY, fontsize=18)
-    _setup(ax, 0.0, -0.5, "Flexible arm (20 sections)\n" + r"$(d_{\mathsf{X}}=40,\ d_{\mathsf{U}}=1,\ \ell=1)$",
-           r"$x=(q,\dot q)\in\mathbb{R}^{40}$")
+    _setup(ax, "Flexible arm (20 sections)\n" + r"$(d_{\mathsf{X}}=40,\ d_{\mathsf{U}}=1,\ \ell=1)$")
 
 
 def fig_systems():
