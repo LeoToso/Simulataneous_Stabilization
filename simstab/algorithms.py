@@ -256,22 +256,26 @@ def make_vjp(Acl, backend="numpy"):
     return lambda V: Acl.T @ V
 
 
-def adjoint_representation(vjp, dx, ell, m, T, rng):
+def adjoint_representation(vjp, dx, ell, m, T, rng, noise=0.0):
     """Algorithm 3: m restarts from a bounded isotropic distribution, T adjoint steps,
     top-ell left singular vectors. A common scalar rescaling per step avoids overflow and
-    leaves the singular vectors unchanged."""
+    leaves the singular vectors unchanged. noise > 0 adds zero-mean Gaussian noise of relative
+    size `noise` to every adjoint evaluation (a noisy vector-Jacobian product); 0 is exact."""
     V = sphere(rng, (m,), (dx,), np.sqrt(dx)).T                 # (dx, m)
     for _ in range(T):
         V = vjp(V)
+        if noise:
+            V = V + noise * np.linalg.norm(V, axis=0) / np.sqrt(dx) * rng.standard_normal(V.shape)
         V = V / max(np.abs(V).max(), 1e-300)
     U, _, _ = np.linalg.svd(V, full_matrices=False)
     return U[:, :ell]
 
 
-def shared_representation(A, ell, m, T, rng, backend="numpy"):
+def shared_representation(A, ell, m, T, rng, backend="numpy", noise=0.0):
     """Algorithm 4, lines 1-5: per-system representations, averaged projector, top-ell eigvecs."""
     H, dx = A.shape[0], A.shape[1]
-    Phis = [adjoint_representation(make_vjp(A[h], backend), dx, ell, m, T, rng) for h in range(H)]
+    Phis = [adjoint_representation(make_vjp(A[h], backend), dx, ell, m, T, rng, noise)
+            for h in range(H)]
     Pi = sum(P @ P.T for P in Phis) / H
     return lqr.top_eigvecs(Pi, ell), Phis
 
