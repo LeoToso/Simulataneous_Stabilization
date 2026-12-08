@@ -267,31 +267,18 @@ def _launch(ax):
         fin = T([[sgn * wb / 2, 0.0], [sgn * (wb / 2 + 0.35), -0.15], [sgn * wb / 2, 0.7]])
         ax.add_patch(patches.Polygon(fin, closed=True, fc="#B9C3F5", ec=BLACK, lw=1.4, zorder=2))
     _angle(ax, g0, 4.5, 90, 90 + np.rad2deg(th), r"$\theta$", off=1.065)
-    # thrust deflected by the gimbal angle delta = u
+    # thrust deflected by the gimbal (input u)
     dl = np.deg2rad(14)
     tdir = Rb @ _R2(-dl) @ np.array([0, 1.0])
     ax.plot(*np.c_[g0, g0 - 1.25 * axis], color=GRAY, ls=":", lw=1.2)
-    _arrow(ax, g0 - 1.25 * tdir, g0 - 0.05 * tdir, color=BLUE, lw=2.4)
-    ax.text(*(g0 - 1.25 * tdir + np.array([0.15, -0.1])), r"$T$", color=BLUE, fontsize=19)
-    ax.text(*(g0 + np.array([-1.0, -0.85])), r"$u=\delta$", fontsize=18)
+    _arrow(ax, g0 - 1.25 * tdir, g0 - 0.05 * tdir, color=BLACK, lw=2.4)
+    ax.text(*(g0 - 1.25 * tdir + np.array([-0.45, 0.05])), r"$u$", fontsize=20)
     # centre of gravity and centre of pressure
     cg, cp = T([[0, 1.4]])[0], T([[0, 2.5]])[0]
     ax.add_patch(patches.Circle(cg, 0.12, fc="white", ec=BLACK, lw=1.5, zorder=4))
     ax.add_patch(patches.Wedge(cg, 0.12, 0, 90, color=BLACK, zorder=5))
     ax.add_patch(patches.Wedge(cg, 0.12, 180, 270, color=BLACK, zorder=5))
     ax.plot(*cp, marker="P", color=BLACK, ms=9, zorder=5)
-    for pt, lab, d in ((cg, r"$x_{cg}$", 0.6), (cp, r"$x_{cp}$", 1.25)):
-        a, b = g0 + d * side, pt + d * side
-        ax.annotate("", b, a, arrowprops=dict(arrowstyle="<->", color=BLUE, lw=1.3))
-        ax.plot(*np.c_[pt, b], color=BLUE, lw=0.7, ls=":")
-        ax.text(*((a + b) / 2 + 0.12 * side + np.array([0.05, 0.0])), lab, color=BLUE,
-                fontsize=17, ha="left", va="center")
-    # velocity and aerodynamic normal force at the centre of pressure
-    vdir = Rb @ _R2(-np.deg2rad(28)) @ np.array([0, 1.0])
-    _arrow(ax, cp, cp + 1.3 * vdir, color=BLUE, lw=2.0)
-    ax.text(*(cp + 1.35 * vdir + np.array([0.1, -0.1])), r"$V$", color=BLUE, fontsize=19)
-    _arrow(ax, cp, cp - 1.0 * side, color=BLUE, lw=1.6, ms=14)
-    ax.text(*(cp - 1.25 * side + np.array([-0.1, 0.1])), r"$N_\alpha$", color=BLUE, fontsize=17)
     _setup(ax, "Launch vehicle\n" + r"$(d_{\mathsf{X}}=3,\ d_{\mathsf{U}}=1,\ \ell=2)$")
 
 
@@ -316,10 +303,6 @@ def _flexarm(ax):
                                              arrowstyle="-|>", mutation_scale=15, color=BLACK,
                                              lw=1.7, connectionstyle="arc3,rad=0.8"))
     ax.text(pts[7][0] + 0.62, pts[7][1] + 0.05, r"$u$", fontsize=20)
-    # one joint angle q_i (relative angle between consecutive sections)
-    k = 14
-    ax.annotate(r"$q_i$", xy=pts[k], xytext=pts[k] + np.array([0.55, 0.35]), fontsize=19,
-                arrowprops=dict(arrowstyle="-", color=BLACK, lw=1.0, shrinkA=2, shrinkB=4))
     m = (pts[18] + pts[19]) / 2
     ax.text(m[0] - 0.8, m[1] + 0.05, r"$\bar m,\,L_s$", color=BLUE, fontsize=18)
     _arrow(ax, (1.0, 4.4), (1.0, 3.7), color=GRAY, lw=1.5, ms=14)
