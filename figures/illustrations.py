@@ -84,10 +84,25 @@ def _plane(ax, U, a, b, color, alpha, lw=1.6, zorder=1):
     ax.plot(edge[:, 0], edge[:, 1], edge[:, 2], color=color, lw=lw, zorder=zorder)
 
 
+class _Arrow3D(patches.FancyArrowPatch):
+    """2-D arrow (regular arrowhead) between two 3-D points, projected at draw time."""
+
+    def __init__(self, p, q, **kw):
+        super().__init__((0, 0), (0, 0), **kw)
+        self._p3, self._q3 = np.asarray(p, float), np.asarray(q, float)
+
+    def do_3d_projection(self, renderer=None):
+        from mpl_toolkits.mplot3d import proj3d
+        xs, ys, zs = proj3d.proj_transform(*np.c_[self._p3, self._q3], self.axes.M)
+        self.set_positions((xs[0], ys[0]), (xs[1], ys[1]))
+        return np.min(zs)
+
+
 def _frame(ax, lim):
     for v, length in ((np.array([1, 0, 0]), 1.45), (np.array([0, 1, 0]), 0.95), (np.array([0, 0, 1]), 0.95)):
         e = length * lim * v
-        ax.quiver(0, 0, 0, *e, color=BLACK, lw=2.0, arrow_length_ratio=0.07 / length)
+        ax.add_artist(_Arrow3D(np.zeros(3), e, arrowstyle="-|>", mutation_scale=22, color=BLACK,
+                               lw=2.0, shrinkA=0, shrinkB=0))
     ax.set_xlim(-lim, lim)
     ax.set_ylim(-lim, lim)
     ax.set_zlim(-lim, lim)
