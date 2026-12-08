@@ -5,7 +5,7 @@
                                                  #    and figures/fig_systems.pdf (+ .png)
 
 Colors follow the workflow figure: blue for the systems (A, B), cyan for the per-system unstable
-representations Phi^(h), magenta for the common subspace Phi_hat (and Pi_hat).
+representations Phi^(h), plum for the common subspace Phi_hat (and Pi_hat).
 """
 import os
 
@@ -19,7 +19,7 @@ from matplotlib import patches  # noqa: E402
 
 BLUE = "#2B2BE0"      # systems (A, B)
 CYAN = "#12B5CB"      # Phi^(h), per-system unstable subspaces
-MAGENTA = "#E8178A"   # Phi_hat, common unstable subspace
+PLUM = "#92268F"      # Phi_hat, common unstable subspace (xcolor dvipsnames "Plum")
 BLACK = "#111111"
 GRAY = "#8A8A8A"
 
@@ -126,7 +126,7 @@ def fig_subspace_geometry():
     (_, _, P1), (_, _, P2) = systems
     _plane(ax, P1, 1.3, 1.0, CYAN, 0.18)
     _plane(ax, P2, 1.3, 1.0, GREEN, 0.18)
-    _plane(ax, Phi, 1.3, 1.0, MAGENTA, 0.28, lw=2.6)
+    _plane(ax, Phi, 1.3, 1.0, PLUM, 0.28, lw=2.6)
     # principal angles between Phi_hat and each Phi^(h): the three planes share the x1 axis, so
     # the angle is drawn in the cross-section x1 = const at the front edge of the planes.
     beta = np.arccos(np.clip(np.linalg.svd(Phi.T @ P1, compute_uv=False).min(), -1, 1))
@@ -145,14 +145,14 @@ def fig_subspace_geometry():
             color=GREEN, fontsize=22)
     e2 = Phi[:, 1] * (1 if Phi[1, 1] > 0 else -1)
     ax.text(*(-1.3 * Phi[:, 0] - 1.0 * e2 + np.array([0.0, -0.08, 0.0])), r"$\widehat{\Phi}$",
-            color=MAGENTA, fontsize=24, ha="right", va="center")
+            color=PLUM, fontsize=24, ha="right", va="center")
     _frame(ax, lim)
 
     # (right) one system from one initial state: open loop vs closed loop with K = theta Phi^T
     ax = fig.add_subplot(1, 2, 2, projection="3d")
     ax.view_init(**view)
     A, B, P = systems[0]
-    _plane(ax, Phi, 1.3, 1.0, MAGENTA, 0.10, lw=1.4)
+    _plane(ax, Phi, 1.3, 1.0, PLUM, 0.10, lw=1.4)
     x0 = 0.75 * P[:, 0] + 0.25 * P[:, 1] + 0.45 * np.cross(P[:, 0], P[:, 1])
     xo, Xo = x0.copy(), [x0.copy()]
     for _ in range(4000):
