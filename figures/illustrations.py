@@ -110,6 +110,7 @@ def _frame(ax, lim):
     ax.set_zlim(-lim, lim)
     ax.set_box_aspect((1, 1, 1), zoom=1.35)
     ax.set_axis_off()
+    ax.set_facecolor("none")          # transparent: labels may extend into the next panel
 
 
 def fig_subspace_geometry():
@@ -130,12 +131,12 @@ def fig_subspace_geometry():
     # the angle is drawn in the cross-section x1 = const at the front edge of the planes.
     beta = np.arccos(np.clip(np.linalg.svd(Phi.T @ P1, compute_uv=False).min(), -1, 1))
     c0, r = np.array([1.3, 0.0, 0.0]), 0.75
-    for sgn, col, lab in ((1, CYAN, r"$d(\widehat{\Phi},\Phi^{(1)})$"),
-                          (-1, GREEN, r"$d(\widehat{\Phi},\Phi^{(2)})$")):
+    for sgn, col, lab, out in ((1, CYAN, r"$d(\widehat{\Phi},\Phi^{(1)})$", 0.38),
+                               (-1, GREEN, r"$d(\widehat{\Phi},\Phi^{(2)})$", 0.03)):
         t = np.linspace(0, sgn * beta, 40)
         arc = c0 + r * np.c_[np.zeros_like(t), np.cos(t), np.sin(t)]
         ax.plot(*arc.T, color=col, lw=2.4, zorder=12)
-        m = c0 + (r + 0.03) * np.array([0, np.cos(sgn * beta / 2), np.sin(sgn * beta / 2)])
+        m = c0 + (r + out) * np.array([0, np.cos(sgn * beta / 2), np.sin(sgn * beta / 2)])
         ax.text(*m, lab, color=col, fontsize=18, zorder=12, ha="left", va="center")
     corners = [sa * 1.3 * P1[:, 0] + sb * 1.0 * P1[:, 1] for sa in (-1, 1) for sb in (-1, 1)]
     top = max(corners, key=lambda c: c[2])
