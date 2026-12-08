@@ -44,19 +44,21 @@ def _rot(axis, ang):
     return sla.expm(ang * K)
 
 
-def _toy_systems(dt=0.05):
-    """H = 4 systems in R^3, each with a 2-D unstable plane (an expanding rotation) and one stable
-    direction, discretized finely (A = exp(F dt)) so that trajectories look smooth. The planes are
-    tilted copies of a common plane, so the heterogeneity is visible (exaggerated with respect to
-    the experiments). Phi_hat and theta follow Algorithm 4: averaged projectors, top-2
-    eigenvectors, and one low-dimensional controller theta for all systems."""
-    tilts = [((1, 0.3, 0), 0.34), ((0, 1, 0.2), -0.32), ((1, -1, 0), 0.30), ((-0.4, 1, 0), 0.30)]
+GREEN = "#2BA84A"     # second per-system unstable subspace (Phi^(2))
+
+
+def _toy_systems(beta=0.5, dt=0.04):
+    """Two systems in R^3, each with a 2-D unstable plane (an expanding rotation) and one stable
+    direction normal to it, discretized finely (A = exp(F dt)) so that trajectories look smooth.
+    The planes are tilted by +-beta about the x1 axis, so their Frechet mean (top-2 eigenvectors
+    of the averaged projector, as in Algorithm 4) is the plane between them. theta is one
+    low-dimensional controller on that common plane for both systems."""
     systems = []
-    for axis, ang in tilts:
-        R = _rot(axis, ang)
+    for sgn in (1, -1):
+        R = _rot((1, 0, 0), sgn * beta)
         F = np.zeros((3, 3))
-        F[:2, :2] = np.array([[0.35, -1.6], [1.6, 0.35]])   # unstable spiral in the plane
-        F[2, 2] = -1.5                                     # stable direction
+        F[:2, :2] = np.array([[0.25, -1.5], [1.5, 0.25]])   # unstable spiral in the plane
+        F[2, 2] = -1.2                                     # stable direction (normal)
         A = R @ sla.expm(F * dt) @ R.T                      # normal: left = right subspaces
         B = R @ np.array([[0.6], [1.0], [0.2]]) * dt
         systems.append((A, B, R[:, :2]))
@@ -65,95 +67,87 @@ def _toy_systems(dt=0.05):
     Phi = V[:, np.argsort(w)[::-1][:2]]
     Ab = sum(Phi.T @ A @ Phi for A, _, _ in systems) / len(systems)
     Bb = sum(Phi.T @ B for _, B, _ in systems) / len(systems)
-    r = 0.02
+    r = 2.0
     P = sla.solve_discrete_are(Ab, Bb, np.eye(2), r * np.eye(1))
     theta = -np.linalg.solve(r + Bb.T @ P @ Bb, Bb.T @ P @ Ab)
     return systems, Phi, theta
 
 
-def _disc(ax, U, radius, color, alpha, lw=1.0, ls="-"):
-    """Filled disc of the plane spanned by the orthonormal columns of U."""
-    r = np.linspace(0, radius, 2)
-    t = np.linspace(0, 2 * np.pi, 80)
-    Rr, Tt = np.meshgrid(r, t)
-    pts = (Rr * np.cos(Tt))[..., None] * U[:, 0] + (Rr * np.sin(Tt))[..., None] * U[:, 1]
+def _plane(ax, U, a, b, color, alpha, lw=1.6, zorder=1):
+    """Rectangle [-a, a] x [-b, b] of the plane spanned by the orthonormal columns of U."""
+    s, t = np.meshgrid(np.linspace(-a, a, 2), np.linspace(-b, b, 2))
+    pts = s[..., None] * U[:, 0] + t[..., None] * U[:, 1]
     ax.plot_surface(pts[..., 0], pts[..., 1], pts[..., 2], color=color, alpha=alpha,
-                    linewidth=0, shade=False)
-    rim = radius * (np.cos(t)[:, None] * U[:, 0] + np.sin(t)[:, None] * U[:, 1])
-    ax.plot(rim[:, 0], rim[:, 1], rim[:, 2], color=color, lw=lw, ls=ls)
+                    linewidth=0, shade=False, zorder=zorder)
+    c = np.array([[-a, -b], [a, -b], [a, b], [-a, b], [-a, -b]])
+    edge = c[:, :1] * U[:, 0] + c[:, 1:] * U[:, 1]
+    ax.plot(edge[:, 0], edge[:, 1], edge[:, 2], color=color, lw=lw, zorder=zorder)
 
 
 def _frame(ax, lim):
     for v, name in ((np.array([1, 0, 0]), "x_1"), (np.array([0, 1, 0]), "x_2"), (np.array([0, 0, 1]), "x_3")):
         e = 0.95 * lim * v
         ax.quiver(0, 0, 0, *e, color=GRAY, lw=0.8, arrow_length_ratio=0.06)
-        ax.text(*(1.04 * e), f"${name}$", color=GRAY, fontsize=13)
+        ax.text(*(1.05 * e), f"${name}$", color=GRAY, fontsize=15)
     ax.set_xlim(-lim, lim)
     ax.set_ylim(-lim, lim)
     ax.set_zlim(-lim, lim)
-    ax.set_box_aspect((1, 1, 1), zoom=1.45)
+    ax.set_box_aspect((1, 1, 1), zoom=1.35)
     ax.set_axis_off()
 
 
 def fig_subspace_geometry():
     systems, Phi, theta = _toy_systems()
     K = theta @ Phi.T
-    lim = 1.45
+    lim = 1.5
+    view = dict(elev=24, azim=-18)
     fig = plt.figure(figsize=(14, 6.6))
 
-    # (left) per-system unstable subspaces, common subspace, encoding z = Phi^T x
+    # (left) two unstable subspaces and their Frechet mean, the common unstable subspace
     ax = fig.add_subplot(1, 2, 1, projection="3d")
-    ax.view_init(elev=27, azim=-60)
-    for A, B, P in systems:
-        _disc(ax, P, 1.3, CYAN, 0.09, lw=1.3)
-    _disc(ax, Phi, 1.3, MAGENTA, 0.20, lw=2.6)
-    x = Phi @ np.array([0.55, -0.35]) + 0.95 * np.cross(Phi[:, 0], Phi[:, 1])
-    xp = Phi @ (Phi.T @ x)
-    ax.scatter(*x, color=BLACK, s=34, depthshade=False)
-    ax.text(*(x + np.array([0.06, 0.0, 0.06])), r"$x^{(h)}_t$", fontsize=20)
-    ax.plot(*np.c_[x, xp], color=BLACK, ls=":", lw=1.6)
-    ax.quiver(0, 0, 0, *xp, color=MAGENTA, lw=2.6, arrow_length_ratio=0.15)
-    ax.text(*(xp + np.array([0.15, -0.35, -0.05])), r"$z^{(h)}_t=\hat{\Phi}^{\top}x^{(h)}_t$",
-            color=MAGENTA, fontsize=19)
-    rim = 1.3 * systems[0][2] @ np.array([np.cos(2.3), np.sin(2.3)])
-    ax.text(*(rim + np.array([-0.15, 0.0, 0.1])), r"$\Phi^{(h)}$", color=CYAN, fontsize=22)
-    rim = 1.3 * Phi[:, 0] if Phi[0, 0] > 0 else -1.3 * Phi[:, 0]
-    ax.text(*(rim + np.array([0.12, 0.0, -0.05])), r"$\hat{\Phi}$", color=MAGENTA, fontsize=24)
+    ax.view_init(**view)
+    (_, _, P1), (_, _, P2) = systems
+    _plane(ax, P1, 1.3, 1.0, CYAN, 0.18)
+    _plane(ax, P2, 1.3, 1.0, GREEN, 0.18)
+    _plane(ax, Phi, 1.3, 1.0, MAGENTA, 0.28, lw=2.6)
+    corners = [sa * 1.3 * P1[:, 0] + sb * 1.0 * P1[:, 1] for sa in (-1, 1) for sb in (-1, 1)]
+    top = max(corners, key=lambda c: c[2])
+    ax.text(*(top + np.array([0.0, 0.0, 0.1])), r"$\Phi^{(1)}$", color=CYAN, fontsize=22)
+    ax.text(*(1.3 * P2[:, 0] + 1.0 * P2[:, 1] + np.array([0.0, 0.0, -0.3])), r"$\Phi^{(2)}$",
+            color=GREEN, fontsize=22)
+    ax.text(*(1.3 * Phi[:, 0] + 1.0 * Phi[:, 1] * (1 if Phi[1, 1] > 0 else -1)
+              + np.array([0.12, 0.0, 0.0])), r"$\hat{\Phi}$", color=MAGENTA, fontsize=24)
     _frame(ax, lim)
 
-    # (right) open loop vs closed loop with the single lifted controller K_c = theta Phi^T
+    # (right) one system from one initial state: open loop vs closed loop with K_c = theta Phi^T
     ax = fig.add_subplot(1, 2, 2, projection="3d")
-    ax.view_init(elev=27, azim=-60)
-    _disc(ax, Phi, 1.3, MAGENTA, 0.10, lw=1.6)
-    x0 = Phi @ np.array([0.5, 0.45]) + 0.8 * np.cross(Phi[:, 0], Phi[:, 1])
-    for A, B, P in systems:
-        xo, Xo = x0.copy(), [x0.copy()]
-        for _ in range(2000):
-            xo = A @ xo
-            if np.linalg.norm(xo) > 1.5:
-                break
-            Xo.append(xo.copy())
-        Xo = np.array(Xo)
-        ax.plot(Xo[:, 0], Xo[:, 1], Xo[:, 2], color=BLUE, lw=1.6, ls="--", alpha=0.85)
-        xc, Xc = x0.copy(), [x0.copy()]
-        for _ in range(3000):
-            xc = (A + B @ K) @ xc
-            Xc.append(xc.copy())
-        Xc = np.array(Xc)
-        ax.plot(Xc[:, 0], Xc[:, 1], Xc[:, 2], color=BLACK, lw=2.0)
-    ax.scatter(*x0, color=BLACK, s=36, depthshade=False)
-    ax.text(*(x0 + np.array([-0.35, 0.0, 0.05])), r"$x_0$", fontsize=20)
-    ax.scatter(0, 0, 0, color=BLACK, s=30, marker="*", depthshade=False)
-    ax.plot([], [], color=BLUE, ls="--", lw=1.6,
-            label=r"open loop: $x_{t+1}=A^{(h)}x_t$")
-    ax.plot([], [], color=BLACK, lw=2.0,
-            label=r"closed loop: $x_{t+1}=(A^{(h)}+B^{(h)}K_c)x_t$")
-    ax.legend(loc="lower center", fontsize=17, frameon=False, bbox_to_anchor=(0.5, 0.03))
-    ax.text2D(0.78, 0.26, r"$K_c=\theta\,\hat{\Phi}^{\top}$", transform=ax.transAxes,
-              color=MAGENTA, fontsize=22)
+    ax.view_init(**view)
+    A, B, P = systems[0]
+    _plane(ax, Phi, 1.3, 1.0, MAGENTA, 0.10, lw=1.4)
+    x0 = 0.75 * P[:, 0] + 0.25 * P[:, 1] + 0.45 * np.cross(P[:, 0], P[:, 1])
+    xo, Xo = x0.copy(), [x0.copy()]
+    for _ in range(4000):
+        xo = A @ xo
+        if np.linalg.norm(xo) > 1.35:
+            break
+        Xo.append(xo.copy())
+    Xo = np.array(Xo)
+    xc, Xc = x0.copy(), [x0.copy()]
+    for _ in range(4000):
+        xc = (A + B @ K) @ xc
+        Xc.append(xc.copy())
+    Xc = np.array(Xc)
+    ax.plot(*Xo.T, color=BLUE, lw=2.4, ls="--", label=r"open loop: $x_{t+1}=A^{(1)}x_t$")
+    ax.plot(*Xc.T, color=BLACK, lw=2.6, label=r"closed loop: $x_{t+1}=(A^{(1)}+B^{(1)}K_c)\,x_t$")
+    ax.scatter(*x0, color=BLACK, s=40, depthshade=False, zorder=10)
+    ax.text(*(x0 + np.array([0.0, 0.07, -0.04])), r"$x_0$", fontsize=20, ha="left", va="center")
+    ax.scatter(0, 0, 0, color=BLACK, s=25, depthshade=False)
+    ax.legend(loc="lower center", fontsize=17, frameon=False, bbox_to_anchor=(0.5, 0.06))
+    ax.text2D(0.80, 0.80, r"$K_c=\theta\,\hat{\Phi}^{\top}$", transform=ax.transAxes,
+              color=MAGENTA, fontsize=22, ha="center")
     _frame(ax, lim)
 
-    fig.subplots_adjust(wspace=0.0, left=0.0, right=1.0, top=0.95, bottom=0.02)
+    fig.subplots_adjust(wspace=0.0, left=0.0, right=1.0, top=1.0, bottom=0.0)
     _save(fig, "fig_subspace_geometry")
 
 
