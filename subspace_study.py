@@ -52,7 +52,7 @@ def study(system, Hs, Ts, seeds, m):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--system", default="pendulum", choices=sorted(CONFIGS))
-    ap.add_argument("--Hs", default="1,5,10,50")
+    ap.add_argument("--Hs", default="1,50")
     ap.add_argument("--Tmax", type=int, default=20)
     ap.add_argument("--seeds", type=int, default=100)
     ap.add_argument("--restarts", type=int, default=None, help="m (default: config, ell + 2)")
