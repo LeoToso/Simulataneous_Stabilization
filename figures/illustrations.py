@@ -85,10 +85,9 @@ def _plane(ax, U, a, b, color, alpha, lw=1.6, zorder=1):
 
 
 def _frame(ax, lim):
-    for v, name in ((np.array([1, 0, 0]), "x_1"), (np.array([0, 1, 0]), "x_2"), (np.array([0, 0, 1]), "x_3")):
-        e = 0.95 * lim * v
-        ax.quiver(0, 0, 0, *e, color=GRAY, lw=0.8, arrow_length_ratio=0.06)
-        ax.text(*(1.05 * e), f"${name}$", color=GRAY, fontsize=15)
+    for v, length in ((np.array([1, 0, 0]), 1.45), (np.array([0, 1, 0]), 0.95), (np.array([0, 0, 1]), 0.95)):
+        e = length * lim * v
+        ax.quiver(0, 0, 0, *e, color=BLACK, lw=2.0, arrow_length_ratio=0.07 / length)
     ax.set_xlim(-lim, lim)
     ax.set_ylim(-lim, lim)
     ax.set_zlim(-lim, lim)
@@ -116,7 +115,7 @@ def fig_subspace_geometry():
     ax.text(*(1.3 * P2[:, 0] + 1.0 * P2[:, 1] + np.array([0.0, 0.0, -0.3])), r"$\Phi^{(2)}$",
             color=GREEN, fontsize=22)
     ax.text(*(1.3 * Phi[:, 0] + 1.0 * Phi[:, 1] * (1 if Phi[1, 1] > 0 else -1)
-              + np.array([0.12, 0.0, 0.0])), r"$\hat{\Phi}$", color=MAGENTA, fontsize=24)
+              + np.array([0.12, 0.0, 0.0])), r"$\widehat{\Phi}$", color=MAGENTA, fontsize=24)
     _frame(ax, lim)
 
     # (right) one system from one initial state: open loop vs closed loop with K_c = theta Phi^T
@@ -137,13 +136,13 @@ def fig_subspace_geometry():
         xc = (A + B @ K) @ xc
         Xc.append(xc.copy())
     Xc = np.array(Xc)
-    ax.plot(*Xo.T, color=BLUE, lw=2.4, ls="--", label=r"open loop: $x_{t+1}=A^{(1)}x_t$")
-    ax.plot(*Xc.T, color=BLACK, lw=2.6, label=r"closed loop: $x_{t+1}=(A^{(1)}+B^{(1)}K_c)\,x_t$")
+    ax.plot(*Xo.T, color=BLUE, lw=2.4, ls="--", label=r"open-loop: $x_{t+1}=A^{(1)}x_t$")
+    ax.plot(*Xc.T, color=BLACK, lw=2.6, label=r"closed-loop: $x_{t+1}=(A^{(1)}+B^{(1)}K_c)\,x_t$")
     ax.scatter(*x0, color=BLACK, s=40, depthshade=False, zorder=10)
     ax.text(*(x0 + np.array([0.0, 0.07, -0.04])), r"$x_0$", fontsize=20, ha="left", va="center")
     ax.scatter(0, 0, 0, color=BLACK, s=25, depthshade=False)
     ax.legend(loc="lower center", fontsize=17, frameon=False, bbox_to_anchor=(0.5, 0.06))
-    ax.text2D(0.80, 0.80, r"$K_c=\theta\,\hat{\Phi}^{\top}$", transform=ax.transAxes,
+    ax.text2D(0.80, 0.80, r"$K_c=\theta\,\widehat{\Phi}^{\top}$", transform=ax.transAxes,
               color=MAGENTA, fontsize=22, ha="center")
     _frame(ax, lim)
 
