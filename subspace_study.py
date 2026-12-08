@@ -1,18 +1,16 @@
 #!/usr/bin/env python3
-"""Subspace estimation error d(Phi_hat, Phi) versus the adjoint horizon T, for several numbers of
-systems H (Algorithms 3-4).
+"""Subspace estimation error versus the adjoint horizon T for several numbers of systems H
+(Algorithms 3-4, exact adjoint evaluations).
 
     python subspace_study.py --system pendulum
-    python subspace_study.py --system pendulum --Hs 1,5,10,50 --noise 0.05 --seeds 100
+    python subspace_study.py --system pendulum --Hs 1,5,10,50 --seeds 100 --Tmax 20
 
-Phi is the true common unstable subspace of the H sampled systems (top-ell eigenvectors of the
-average of their exact unstable projectors); Phi_hat is its estimate from m adjoint restarts of
-horizon T per system. Two panels:
-  left:  exact adjoint evaluations. The error decays geometrically in T (Theorem .3). It is a
-         systematic (bias) error, so averaging over more systems does not reduce it.
-  right: noisy adjoint evaluations (relative noise --noise per step). The error reaches a noise
-         floor; averaging the projectors of more systems lowers it roughly like 1/sqrt(H)
-         (variance term of Theorem .5).
+For each seed, max(Hs) systems are drawn and the first H are used, so system 1 is the same for
+every H. The estimate Phi_hat (m adjoint restarts of horizon T per system, averaged projectors,
+top-ell eigenvectors) is compared with system 1's own left unstable subspace Phi^(1):
+d(Phi_hat, Phi^(1)). With H = 1 the error decays geometrically in T (Theorem .3); with H > 1 it
+levels off at d(Phi_bar, Phi^(1)), the distance between the common subspace of the H systems and
+Phi^(1) (heterogeneity).
 Writes results/<system>/fig_subspace_T_H.pdf/.png and subspace_T_H.npz.
 """
 import argparse
@@ -34,18 +32,21 @@ plt.rcParams.update({"font.size": 19, "axes.grid": True, "grid.alpha": 0.4, "lin
                      "mathtext.fontset": "cm", "pdf.fonttype": 42, "savefig.bbox": "tight"})
 
 
-def study(system, Hs, Ts, seeds, m, noise):
+def study(system, Hs, Ts, seeds, m):
     fam = get_family(system)
     out = np.zeros((len(Hs), seeds, len(Ts)))
-    for i, H in enumerate(Hs):
-        for s in range(seeds):
-            rng = np.random.default_rng(1_000 * (i + 1) + s)
-            A, _, _, _ = fam.sample(rng, H, "train")
-            Phi, _ = true_shared_representation(A, fam.ell)
+    floor = np.zeros((len(Hs), seeds))
+    for s in range(seeds):
+        rng = np.random.default_rng(1_000 + s)
+        A_all, _, _, _ = fam.sample(rng, max(Hs), "train")
+        Phi1 = lqr.left_unstable_basis(A_all[0])
+        for i, H in enumerate(Hs):
+            A = A_all[:H]
+            floor[i, s] = lqr.subspace_distance(true_shared_representation(A, fam.ell)[0], Phi1)
             for j, T in enumerate(Ts):
-                Phi_hat, _ = shared_representation(A, fam.ell, m, T, rng, noise=noise)
-                out[i, s, j] = lqr.subspace_distance(Phi_hat, Phi)
-    return np.maximum(out, 1e-16)
+                Phi_hat, _ = shared_representation(A, fam.ell, m, T, rng)
+                out[i, s, j] = lqr.subspace_distance(Phi_hat, Phi1)
+    return np.maximum(out, 1e-16), floor
 
 
 def main():
@@ -53,7 +54,6 @@ def main():
     ap.add_argument("--system", default="pendulum", choices=sorted(CONFIGS))
     ap.add_argument("--Hs", default="1,5,10,50")
     ap.add_argument("--Tmax", type=int, default=20)
-    ap.add_argument("--noise", type=float, default=0.05, help="relative noise of each adjoint step")
     ap.add_argument("--seeds", type=int, default=100)
     ap.add_argument("--restarts", type=int, default=None, help="m (default: config, ell + 2)")
     ap.add_argument("--out", default=None)
@@ -66,35 +66,28 @@ def main():
     out = args.out or os.path.join("results", args.system)
     os.makedirs(out, exist_ok=True)
 
-    exact = study(args.system, Hs, Ts, args.seeds, m, 0.0)
-    noisy = study(args.system, Hs, Ts, args.seeds, m, args.noise)
-    np.savez(os.path.join(out, "subspace_T_H.npz"), Hs=Hs, Ts=Ts, exact=exact, noisy=noisy,
-             noise=args.noise, restarts=m)
+    D, floor = study(args.system, Hs, Ts, args.seeds, m)
+    np.savez(os.path.join(out, "subspace_T_H.npz"), Hs=Hs, Ts=Ts, dist=D, floor=floor, restarts=m)
 
     colors = plt.cm.Blues(np.linspace(0.45, 1.0, len(Hs)))
-    fig, axes = plt.subplots(1, 2, figsize=(16, 6.5))
-    for ax, D, note in ((axes[0], exact, "exact adjoint"),
-                        (axes[1], noisy, f"noisy adjoint ($\\sigma={args.noise:g}$)")):
-        for i, H in enumerate(Hs):
-            med = np.median(D[i], 0)
-            ax.semilogy(Ts, med, color=colors[i], label=f"$H={H}$")
-            ax.fill_between(Ts, np.percentile(D[i], 25, 0), np.percentile(D[i], 75, 0),
-                            color=colors[i], alpha=0.2, lw=0)
-        ax.set_xlabel("Adjoint horizon $T$")
-        ax.set_ylabel(r"$d(\widehat{\Phi},\Phi)$")
-        ax.text(0.97, 0.95, note, transform=ax.transAxes, ha="right", va="top", fontsize=18)
-        ax.set_xlim(Ts[0], Ts[-1])
-        ax.xaxis.set_major_locator(matplotlib.ticker.MultipleLocator(5 if Ts[-1] > 12 else 2))
-    h, l = axes[0].get_legend_handles_labels()
-    fig.tight_layout(rect=(0, 0.1, 1, 1))
-    fig.legend(h, l, loc="lower center", ncol=len(Hs), frameon=False, fontsize=19)
+    fig, ax = plt.subplots(figsize=(9, 6.5))
+    for i, H in enumerate(Hs):
+        ax.semilogy(Ts, np.median(D[i], 0), color=colors[i], label=f"$H={H}$")
+        ax.fill_between(Ts, np.percentile(D[i], 25, 0), np.percentile(D[i], 75, 0),
+                        color=colors[i], alpha=0.2, lw=0)
+    ax.set_xlabel("Adjoint horizon $T$")
+    ax.set_ylabel(r"$d(\widehat{\Phi},\Phi^{(1)})$")
+    ax.set_xlim(Ts[0], Ts[-1])
+    ax.xaxis.set_major_locator(matplotlib.ticker.MultipleLocator(5 if Ts[-1] > 12 else 2))
+    ax.legend(loc="center right", frameon=False, fontsize=19)
     for ext in ("pdf", "png"):
         fig.savefig(os.path.join(out, f"fig_subspace_T_H.{ext}"), dpi=300)
     plt.close(fig)
 
-    print(f"{args.system}: median d(Phi_hat, Phi) at T = {Ts[-1]}")
+    print(f"{args.system}: median d(Phi_hat, Phi^(1)) at T = {Ts[-1]} "
+          f"(and d(Phi_bar, Phi^(1)) of the common subspace)")
     for i, H in enumerate(Hs):
-        print(f"  H={H:<4d} exact {np.median(exact[i, :, -1]):.1e}   noisy {np.median(noisy[i, :, -1]):.1e}")
+        print(f"  H={H:<4d} {np.median(D[i, :, -1]):.1e}   ({np.median(floor[i]):.1e})")
     print(f"figure written to {out}/fig_subspace_T_H.pdf")
 
 
