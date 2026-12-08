@@ -23,13 +23,15 @@ MAGENTA = "#E8178A"   # Phi_hat, common unstable subspace
 BLACK = "#111111"
 GRAY = "#8A8A8A"
 
-plt.rcParams.update({"mathtext.fontset": "cm", "font.family": "serif", "font.size": 15})
+plt.rcParams.update({"mathtext.fontset": "cm", "font.family": "serif", "font.size": 15,
+                     "pdf.fonttype": 42, "ps.fonttype": 42,        # embed TrueType fonts
+                     "lines.antialiased": True, "patch.antialiased": True})
 OUT = os.path.dirname(os.path.abspath(__file__))
 
 
 def _save(fig, name):
     fig.savefig(os.path.join(OUT, name + ".pdf"), bbox_inches="tight")
-    fig.savefig(os.path.join(OUT, name + ".png"), bbox_inches="tight", dpi=200)
+    fig.savefig(os.path.join(OUT, name + ".png"), bbox_inches="tight", dpi=600)
     plt.close(fig)
 
 
