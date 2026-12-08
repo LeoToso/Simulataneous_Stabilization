@@ -126,6 +126,16 @@ def fig_subspace_geometry():
     _plane(ax, P1, 1.3, 1.0, CYAN, 0.18)
     _plane(ax, P2, 1.3, 1.0, GREEN, 0.18)
     _plane(ax, Phi, 1.3, 1.0, MAGENTA, 0.28, lw=2.6)
+    # principal angles between Phi_hat and each Phi^(h): the three planes share the x1 axis, so
+    # the angle is drawn in the cross-section x1 = const at the front edge of the planes.
+    beta = np.arccos(np.clip(np.linalg.svd(Phi.T @ P1, compute_uv=False).min(), -1, 1))
+    c0, r = np.array([1.3, 0.0, 0.0]), 0.75
+    for sgn, col, lab in ((1, CYAN, r"$\vartheta^{(1)}$"), (-1, GREEN, r"$\vartheta^{(2)}$")):
+        t = np.linspace(0, sgn * beta, 40)
+        arc = c0 + r * np.c_[np.zeros_like(t), np.cos(t), np.sin(t)]
+        ax.plot(*arc.T, color=col, lw=2.4, zorder=12)
+        m = c0 + (r + 0.12) * np.array([0, np.cos(sgn * beta / 2), np.sin(sgn * beta / 2)])
+        ax.text(*(m + np.array([0, 0.05, 0.0])), lab, color=col, fontsize=20, zorder=12)
     corners = [sa * 1.3 * P1[:, 0] + sb * 1.0 * P1[:, 1] for sa in (-1, 1) for sb in (-1, 1)]
     top = max(corners, key=lambda c: c[2])
     ax.text(*(top + np.array([0.0, 0.0, 0.1])), r"$\Phi^{(1)}$", color=CYAN, fontsize=22)
@@ -135,7 +145,7 @@ def fig_subspace_geometry():
               + np.array([0.12, 0.0, 0.0])), r"$\widehat{\Phi}$", color=MAGENTA, fontsize=24)
     _frame(ax, lim)
 
-    # (right) one system from one initial state: open loop vs closed loop with K_c = theta Phi^T
+    # (right) one system from one initial state: open loop vs closed loop with K = theta Phi^T
     ax = fig.add_subplot(1, 2, 2, projection="3d")
     ax.view_init(**view)
     A, B, P = systems[0]
@@ -154,13 +164,13 @@ def fig_subspace_geometry():
         Xc.append(xc.copy())
     Xc = np.array(Xc)
     ax.plot(*Xo.T, color=BLUE, lw=2.4, ls="--", label=r"open-loop: $x_{t+1}=A^{(1)}x_t$")
-    ax.plot(*Xc.T, color=BLACK, lw=2.6, label=r"closed-loop: $x_{t+1}=(A^{(1)}+B^{(1)}K_c)\,x_t$")
+    ax.plot(*Xc.T, color=BLACK, lw=2.6, label=r"closed-loop: $x_{t+1}=(A^{(1)}+B^{(1)}K)\,x_t$")
     ax.scatter(*x0, color=BLACK, s=40, depthshade=False, zorder=10)
     ax.text(*(x0 + np.array([0.0, 0.07, -0.04])), r"$x_0$", fontsize=20, ha="left", va="center")
     ax.scatter(0, 0, 0, color=BLACK, s=25, depthshade=False)
     ax.legend(loc="lower center", fontsize=17, frameon=False, bbox_to_anchor=(0.5, 0.06))
-    ax.text2D(0.80, 0.80, r"$K_c=\theta\,\widehat{\Phi}^{\top}$", transform=ax.transAxes,
-              color=MAGENTA, fontsize=22, ha="center")
+    ax.text2D(0.80, 0.80, r"$K=\theta\,\widehat{\Phi}^{\top}$", transform=ax.transAxes,
+              color=BLACK, fontsize=22, ha="center")
     _frame(ax, lim)
 
     fig.subplots_adjust(wspace=0.0, left=0.0, right=1.0, top=1.0, bottom=0.0)
