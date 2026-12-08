@@ -171,10 +171,11 @@ def _arrow(ax, p, q, color=BLACK, lw=2.0, ms=18, rad=0.0, ls="-"):
                                          zorder=6))
 
 
-def _angle(ax, c, r, a0, a1, label, color=BLACK, off=1.35, fs=18):
+def _angle(ax, c, r, a0, a1, label, color=BLACK, off=1.35, fs=18, zorder=1):
     """Arc of radius r around c from angle a0 to a1 (degrees, from the +x axis) with a label."""
     lo, hi = min(a0, a1), max(a0, a1)
-    ax.add_patch(patches.Arc(c, 2 * r, 2 * r, theta1=lo, theta2=hi, color=color, lw=1.5))
+    ax.add_patch(patches.Arc(c, 2 * r, 2 * r, theta1=lo, theta2=hi, color=color, lw=1.5,
+                             zorder=zorder))
     m = np.deg2rad((a0 + a1) / 2)
     ax.text(c[0] + off * r * np.cos(m), c[1] + off * r * np.sin(m), label, color=color,
             fontsize=fs, ha="center", va="center")
@@ -267,18 +268,19 @@ def _launch(ax):
         fin = T([[sgn * wb / 2, 0.0], [sgn * (wb / 2 + 0.35), -0.15], [sgn * wb / 2, 0.7]])
         ax.add_patch(patches.Polygon(fin, closed=True, fc="#B9C3F5", ec=BLACK, lw=1.4, zorder=2))
     _angle(ax, g0, 4.5, 90, 90 + np.rad2deg(th), r"$\theta$", off=1.065)
+    # velocity direction; the angle of attack alpha lies between it and the body axis
+    a_deg = 24
+    vdir = Rb @ _R2(np.deg2rad(a_deg)) @ np.array([0, 1.0])
+    ax.plot(*np.c_[g0, g0 + 3.3 * vdir], color=GRAY, ls=":", lw=1.6)
+    _angle(ax, g0, 3.0, 90 + np.rad2deg(th), 90 + np.rad2deg(th) + a_deg, r"$\alpha$", off=1.1,
+           zorder=3)
+    ax.plot(*np.c_[g0, g0 + 4.85 * axis], color=GRAY, ls="-.", lw=1.0, zorder=3)   # axis on top
     # thrust deflected by the gimbal (input u)
     dl = np.deg2rad(14)
     tdir = Rb @ _R2(-dl) @ np.array([0, 1.0])
     ax.plot(*np.c_[g0, g0 - 1.25 * axis], color=GRAY, ls=":", lw=1.2)
     _arrow(ax, g0 - 1.25 * tdir, g0 - 0.05 * tdir, color=BLACK, lw=2.4)
     ax.text(*(g0 - 1.25 * tdir + np.array([-0.45, 0.05])), r"$u$", fontsize=20)
-    # centre of gravity and centre of pressure
-    cg, cp = T([[0, 1.4]])[0], T([[0, 2.5]])[0]
-    ax.add_patch(patches.Circle(cg, 0.12, fc="white", ec=BLACK, lw=1.5, zorder=4))
-    ax.add_patch(patches.Wedge(cg, 0.12, 0, 90, color=BLACK, zorder=5))
-    ax.add_patch(patches.Wedge(cg, 0.12, 180, 270, color=BLACK, zorder=5))
-    ax.plot(*cp, marker="P", color=BLACK, ms=9, zorder=5)
     _setup(ax, "Launch vehicle\n" + r"$(d_{\mathsf{X}}=3,\ d_{\mathsf{U}}=1,\ \ell=2)$")
 
 
