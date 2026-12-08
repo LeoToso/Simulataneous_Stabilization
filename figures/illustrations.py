@@ -130,19 +130,21 @@ def fig_subspace_geometry():
     # the angle is drawn in the cross-section x1 = const at the front edge of the planes.
     beta = np.arccos(np.clip(np.linalg.svd(Phi.T @ P1, compute_uv=False).min(), -1, 1))
     c0, r = np.array([1.3, 0.0, 0.0]), 0.75
-    for sgn, col, lab in ((1, CYAN, r"$\vartheta^{(1)}$"), (-1, GREEN, r"$\vartheta^{(2)}$")):
+    for sgn, col, lab in ((1, CYAN, r"$d(\widehat{\Phi},\Phi^{(1)})$"),
+                          (-1, GREEN, r"$d(\widehat{\Phi},\Phi^{(2)})$")):
         t = np.linspace(0, sgn * beta, 40)
         arc = c0 + r * np.c_[np.zeros_like(t), np.cos(t), np.sin(t)]
         ax.plot(*arc.T, color=col, lw=2.4, zorder=12)
-        m = c0 + (r + 0.12) * np.array([0, np.cos(sgn * beta / 2), np.sin(sgn * beta / 2)])
-        ax.text(*(m + np.array([0, 0.05, 0.0])), lab, color=col, fontsize=20, zorder=12)
+        m = c0 + (r + 0.03) * np.array([0, np.cos(sgn * beta / 2), np.sin(sgn * beta / 2)])
+        ax.text(*m, lab, color=col, fontsize=18, zorder=12, ha="left", va="center")
     corners = [sa * 1.3 * P1[:, 0] + sb * 1.0 * P1[:, 1] for sa in (-1, 1) for sb in (-1, 1)]
     top = max(corners, key=lambda c: c[2])
     ax.text(*(top + np.array([0.0, 0.0, 0.1])), r"$\Phi^{(1)}$", color=CYAN, fontsize=22)
     ax.text(*(1.3 * P2[:, 0] + 1.0 * P2[:, 1] + np.array([0.0, 0.0, -0.3])), r"$\Phi^{(2)}$",
             color=GREEN, fontsize=22)
-    ax.text(*(1.3 * Phi[:, 0] + 1.0 * Phi[:, 1] * (1 if Phi[1, 1] > 0 else -1)
-              + np.array([0.12, 0.0, 0.0])), r"$\widehat{\Phi}$", color=MAGENTA, fontsize=24)
+    e2 = Phi[:, 1] * (1 if Phi[1, 1] > 0 else -1)
+    ax.text(*(-1.3 * Phi[:, 0] - 1.0 * e2 + np.array([0.0, -0.08, 0.0])), r"$\widehat{\Phi}$",
+            color=MAGENTA, fontsize=24, ha="right", va="center")
     _frame(ax, lim)
 
     # (right) one system from one initial state: open loop vs closed loop with K = theta Phi^T
