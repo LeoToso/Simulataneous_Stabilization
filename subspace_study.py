@@ -77,9 +77,9 @@ def main():
              floor=floor, restarts=m)
 
     colors = plt.cm.Blues(np.linspace(0.45, 1.0, len(Hs)))
-    fig, axes = plt.subplots(2, 1, figsize=(8, 10.5), sharex=True)
-    for ax, D, ylab in ((axes[0], D1, r"$d(\widehat{\Phi},\Phi^{(1)})$"),
-                        (axes[1], Dc, r"$d(\widehat{\Phi},\Phi)$")):
+    fig, ax0 = plt.subplots(figsize=(8, 5.6))
+    axes = [ax0]
+    for ax, D, ylab in ((ax0, D1, r"$d(\widehat{\Phi},\Phi^{(1)})$"),):
         for i, H in enumerate(Hs):
             ax.semilogy(Ts, np.median(D[i], 0), color=colors[i], label=f"$H={H}$")
             ax.fill_between(Ts, np.percentile(D[i], 25, 0), np.percentile(D[i], 75, 0),
