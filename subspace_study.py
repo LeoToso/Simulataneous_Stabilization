@@ -58,7 +58,7 @@ def study(system, Hs, Ts, seeds, m):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--system", default="pendulum", choices=sorted(CONFIGS))
-    ap.add_argument("--Hs", default="1,50")
+    ap.add_argument("--Hs", default="1,100")
     ap.add_argument("--Tmax", type=int, default=20)
     ap.add_argument("--seeds", type=int, default=100)
     ap.add_argument("--restarts", type=int, default=None, help="m (default: config, ell + 2)")
@@ -77,20 +77,19 @@ def main():
              floor=floor, restarts=m)
 
     colors = plt.cm.Blues(np.linspace(0.45, 1.0, len(Hs)))
-    fig, axes = plt.subplots(1, 2, figsize=(16, 6.5))
+    fig, axes = plt.subplots(2, 1, figsize=(8, 10.5), sharex=True)
     for ax, D, ylab in ((axes[0], D1, r"$d(\widehat{\Phi},\Phi^{(1)})$"),
                         (axes[1], Dc, r"$d(\widehat{\Phi},\Phi)$")):
         for i, H in enumerate(Hs):
             ax.semilogy(Ts, np.median(D[i], 0), color=colors[i], label=f"$H={H}$")
             ax.fill_between(Ts, np.percentile(D[i], 25, 0), np.percentile(D[i], 75, 0),
                             color=colors[i], alpha=0.2, lw=0)
-        ax.set_xlabel("Trajectory horizon $T$")
         ax.set_ylabel(ylab)
         ax.set_xlim(Ts[0], Ts[-1])
         ax.xaxis.set_major_locator(matplotlib.ticker.MultipleLocator(5 if Ts[-1] > 12 else 2))
-    h, l = axes[0].get_legend_handles_labels()
-    fig.tight_layout(rect=(0, 0.1, 1, 1))
-    fig.legend(h, l, loc="lower center", ncol=len(Hs), frameon=False, fontsize=19)
+    axes[-1].set_xlabel("Trajectory horizon $T$")
+    axes[0].legend(loc="center right", frameon=False, fontsize=19)
+    fig.tight_layout()
     for ext in ("pdf", "png"):
         fig.savefig(os.path.join(out, f"fig_subspace_T_H.{ext}"), dpi=300)
     plt.close(fig)
