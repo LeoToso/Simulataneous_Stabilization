@@ -131,12 +131,14 @@ def fig_subspace_geometry():
     # the angle is drawn in the cross-section x1 = const at the front edge of the planes.
     beta = np.arccos(np.clip(np.linalg.svd(Phi.T @ P1, compute_uv=False).min(), -1, 1))
     c0, r = np.array([1.3, 0.0, 0.0]), 0.75
-    for sgn, col, lab, out in ((-1, GREEN, r"$d(\widehat{\Phi},\Phi^{(2)})$", 0.03),):
+    for sgn, col, lab, out in ((1, CYAN, None, 0.16),             # arc only, no label
+                               (-1, GREEN, r"$d(\widehat{\Phi},\Phi^{(2)})$", 0.03)):
         t = np.linspace(0, sgn * beta, 40)
         arc = c0 + r * np.c_[np.zeros_like(t), np.cos(t), np.sin(t)]
         ax.plot(*arc.T, color=col, lw=2.4, zorder=12)
         m = c0 + (r + out) * np.array([0, np.cos(sgn * beta / 2), np.sin(sgn * beta / 2)])
-        ax.text(*m, lab, color=col, fontsize=18, zorder=12, ha="left", va="center")
+        if lab:
+            ax.text(*m, lab, color=col, fontsize=18, zorder=12, ha="left", va="center")
     corners = [sa * 1.3 * P1[:, 0] + sb * 1.0 * P1[:, 1] for sa in (-1, 1) for sb in (-1, 1)]
     top = max(corners, key=lambda c: c[2])
     ax.text(*(top + np.array([0.0, 0.0, 0.1])), r"$\Phi^{(1)}$", color=CYAN, fontsize=22)
