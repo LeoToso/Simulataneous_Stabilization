@@ -131,8 +131,8 @@ def fig_subspace_geometry():
     # the angle is drawn in the cross-section x1 = const at the front edge of the planes.
     beta = np.arccos(np.clip(np.linalg.svd(Phi.T @ P1, compute_uv=False).min(), -1, 1))
     c0, r = np.array([1.3, 0.0, 0.0]), 0.75
-    for sgn, col, lab, out in ((1, CYAN, None, 0.16),             # arc only, no label
-                               (-1, GREEN, r"$d(\widehat{\Phi},\Phi^{(2)})$", 0.03)):
+    for sgn, col, lab, out in ((1, CYAN, None, 0.16),   # angle arcs only, no labels
+                               (-1, GREEN, None, 0.03)):
         t = np.linspace(0, sgn * beta, 40)
         arc = c0 + r * np.c_[np.zeros_like(t), np.cos(t), np.sin(t)]
         ax.plot(*arc.T, color=col, lw=2.4, zorder=12)
