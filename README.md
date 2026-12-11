@@ -53,12 +53,3 @@ figures/               illustration figures of the paper
 notebooks/legacy/      earlier notebooks (one-point estimator with process noise)
 ```
 
-## Citation
-
-```bibtex
-@article{toso2026simultaneous,
-  title   = {Learning to Simultaneously Stabilize can be Sample-Efficient},
-  author  = {Toso, Leonardo F. and others},
-  year    = {2026}
-}
-```
