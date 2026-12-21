@@ -210,13 +210,11 @@ def fig_subspace_distance():
     for v, col in ((phi, CYAN), (proj, PLUM)):
         ax.add_artist(_Arrow3D(c0, c0 + L * v, arrowstyle="-|>", mutation_scale=20, color=col,
                                lw=2.6, shrinkA=0, shrinkB=0, zorder=14))
-    ax.plot(*np.c_[c0 + L * proj, c0 + L * phi], color=BLACK, lw=2.2, ls="--", zorder=15)
     t = np.linspace(0, beta, 40)
     ax.plot(*(c0 + 0.36 * np.c_[np.zeros_like(t), np.cos(t), np.sin(t)]).T, color=BLACK, lw=1.8,
             zorder=15)
-    m = c0 + 0.40 * np.array([0, np.cos(beta / 2), np.sin(beta / 2)])
-    ax.text(*(m + np.array([0.0, -0.32, 0.02])), r"$\alpha_{\max}$", fontsize=20, zorder=16,
-            ha="center", va="bottom")
+    m = c0 + 0.58 * np.array([0, np.cos(beta / 2), np.sin(beta / 2)])   # inside the angle
+    ax.text(*m, r"$\alpha_{\max}$", fontsize=20, zorder=16, ha="center", va="center")
     corners = [sa * 1.3 * P1[:, 0] + sb * 1.0 * P1[:, 1] for sa in (-1, 1) for sb in (-1, 1)]
     top = max(corners, key=lambda c: c[2])
     ax.text(*(top + np.array([0.0, 0.0, 0.1])), r"$\Phi_F$", color=CYAN, fontsize=24)
