@@ -120,30 +120,41 @@ def fig_subspace_geometry():
     view = dict(elev=24, azim=-18)
     fig = plt.figure(figsize=(14, 6.6))
 
-    # (left) two unstable subspaces and their Frechet mean, the common unstable subspace
+    # (left) one unstable subspace Phi^(1), the common subspace Phi_hat, and the subspace distance
+    # d(Phi_hat, Phi^(1)) = ||(I - Phi_hat Phi_hat^T) Phi^(1)|| = sin(alpha_max). The planes share
+    # the x1 axis (principal angle 0); in the cross-section x1 = const the unit vector phi of
+    # Phi^(1) orthogonal to that axis attains the largest principal angle alpha_max.
     ax = fig.add_subplot(1, 2, 1, projection="3d")
     ax.view_init(**view)
-    (_, _, P1), (_, _, P2) = systems
+    P1 = systems[0][2]
     _plane(ax, P1, 1.3, 1.0, CYAN, 0.18)
-    _plane(ax, P2, 1.3, 1.0, GREEN, 0.18)
     _plane(ax, Phi, 1.3, 1.0, PLUM, 0.28, lw=2.6)
-    # principal angles between Phi_hat and each Phi^(h): the three planes share the x1 axis, so
-    # the angle is drawn in the cross-section x1 = const at the front edge of the planes.
     beta = np.arccos(np.clip(np.linalg.svd(Phi.T @ P1, compute_uv=False).min(), -1, 1))
-    c0, r = np.array([1.3, 0.0, 0.0]), 0.75
-    for sgn, col, lab, out in ((1, CYAN, None, 0.16),   # angle arcs only, no labels
-                               (-1, GREEN, None, 0.03)):
-        t = np.linspace(0, sgn * beta, 40)
-        arc = c0 + r * np.c_[np.zeros_like(t), np.cos(t), np.sin(t)]
-        ax.plot(*arc.T, color=col, lw=2.4, zorder=12)
-        m = c0 + (r + out) * np.array([0, np.cos(sgn * beta / 2), np.sin(sgn * beta / 2)])
-        if lab:
-            ax.text(*m, lab, color=col, fontsize=18, zorder=12, ha="left", va="center")
+    c0, L = np.array([1.3, 0.0, 0.0]), 0.78
+    phi = np.array([0.0, np.cos(beta), np.sin(beta)])         # unit vector of Phi^(1)
+    proj = Phi @ (Phi.T @ phi)                                 # Phi_hat Phi_hat^T phi
+    ax.add_artist(_Arrow3D(c0, c0 + L * phi, arrowstyle="-|>", mutation_scale=20, color=CYAN,
+                           lw=2.6, shrinkA=0, shrinkB=0, zorder=14))
+    ax.add_artist(_Arrow3D(c0, c0 + L * proj, arrowstyle="-|>", mutation_scale=20, color=PLUM,
+                           lw=2.6, shrinkA=0, shrinkB=0, zorder=14))
+    ax.plot(*np.c_[c0 + L * proj, c0 + L * phi], color=BLACK, lw=2.2, ls="--", zorder=15)
+    t = np.linspace(0, beta, 40)
+    arc = c0 + 0.36 * np.c_[np.zeros_like(t), np.cos(t), np.sin(t)]
+    ax.plot(*arc.T, color=BLACK, lw=1.8, zorder=15)
+    m = c0 + 0.40 * np.array([0, np.cos(beta / 2), np.sin(beta / 2)])
+    ax.text(*(m + np.array([0.0, -0.32, 0.02])), r"$\alpha_{\max}$", fontsize=18, zorder=16,
+            ha="center", va="bottom")
+    ax.text(*(c0 + 0.72 * L * phi + np.array([0.0, -0.10, 0.12])), r"$\phi$", color=CYAN,
+            fontsize=21, zorder=16, ha="center", va="bottom")
+    mid = c0 + L * (phi + proj) / 2
+    ax.text(*(mid + np.array([0.0, 0.09, 0.0])), r"$\sin\alpha_{\max}$", fontsize=17, zorder=16,
+            ha="left", va="center")
+    ax.text2D(0.5, 0.02, r"$d(\widehat{\Phi},\Phi^{(1)})=\|(I-\widehat{\Phi}\widehat{\Phi}^{\top})"
+              r"\Phi^{(1)}\|=\sin\alpha_{\max}$", transform=ax.transAxes, ha="center",
+              va="bottom", fontsize=19)
     corners = [sa * 1.3 * P1[:, 0] + sb * 1.0 * P1[:, 1] for sa in (-1, 1) for sb in (-1, 1)]
     top = max(corners, key=lambda c: c[2])
     ax.text(*(top + np.array([0.0, 0.0, 0.1])), r"$\Phi^{(1)}$", color=CYAN, fontsize=22)
-    ax.text(*(1.3 * P2[:, 0] + 1.0 * P2[:, 1] + np.array([0.0, 0.0, -0.3])), r"$\Phi^{(2)}$",
-            color=GREEN, fontsize=22)
     e2 = Phi[:, 1] * (1 if Phi[1, 1] > 0 else -1)
     ax.text(*(-1.3 * Phi[:, 0] - 1.0 * e2 + np.array([0.0, -0.08, 0.0])), r"$\widehat{\Phi}$",
             color=PLUM, fontsize=24, ha="right", va="center")
