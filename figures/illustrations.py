@@ -192,6 +192,42 @@ def fig_subspace_geometry():
     _save(fig, "fig_subspace_geometry")
 
 
+def fig_subspace_distance():
+    """Single panel: two subspaces Phi_F and Phi_{>=1} (planes in R^3) and the largest principal
+    angle alpha_max between them, with the unit vector of Phi_F orthogonal to their common line,
+    its projection onto Phi_{>=1} and the residual, whose length is sin(alpha_max)."""
+    systems, Phi, _ = _toy_systems()
+    P1 = systems[0][2]
+    fig = plt.figure(figsize=(7.5, 6.6))
+    ax = fig.add_subplot(1, 1, 1, projection="3d")
+    ax.view_init(elev=24, azim=-18)
+    _plane(ax, P1, 1.3, 1.0, CYAN, 0.18)
+    _plane(ax, Phi, 1.3, 1.0, PLUM, 0.28, lw=2.6)
+    beta = np.arccos(np.clip(np.linalg.svd(Phi.T @ P1, compute_uv=False).min(), -1, 1))
+    c0, L = np.array([1.3, 0.0, 0.0]), 0.78
+    phi = np.array([0.0, np.cos(beta), np.sin(beta)])
+    proj = Phi @ (Phi.T @ phi)
+    for v, col in ((phi, CYAN), (proj, PLUM)):
+        ax.add_artist(_Arrow3D(c0, c0 + L * v, arrowstyle="-|>", mutation_scale=20, color=col,
+                               lw=2.6, shrinkA=0, shrinkB=0, zorder=14))
+    ax.plot(*np.c_[c0 + L * proj, c0 + L * phi], color=BLACK, lw=2.2, ls="--", zorder=15)
+    t = np.linspace(0, beta, 40)
+    ax.plot(*(c0 + 0.36 * np.c_[np.zeros_like(t), np.cos(t), np.sin(t)]).T, color=BLACK, lw=1.8,
+            zorder=15)
+    m = c0 + 0.40 * np.array([0, np.cos(beta / 2), np.sin(beta / 2)])
+    ax.text(*(m + np.array([0.0, -0.32, 0.02])), r"$\alpha_{\max}$", fontsize=20, zorder=16,
+            ha="center", va="bottom")
+    corners = [sa * 1.3 * P1[:, 0] + sb * 1.0 * P1[:, 1] for sa in (-1, 1) for sb in (-1, 1)]
+    top = max(corners, key=lambda c: c[2])
+    ax.text(*(top + np.array([0.0, 0.0, 0.1])), r"$\Phi_F$", color=CYAN, fontsize=24)
+    e2 = Phi[:, 1] * (1 if Phi[1, 1] > 0 else -1)
+    ax.text(*(-1.3 * Phi[:, 0] - 1.0 * e2 + np.array([0.0, -0.08, 0.0])), r"$\Phi_{\geq 1}$",
+            color=PLUM, fontsize=24, ha="right", va="center")
+    _frame(ax, 1.5)
+    fig.subplots_adjust(left=0.0, right=1.0, top=1.0, bottom=0.0)
+    _save(fig, "fig_subspace_distance")
+
+
 # ---------------------------------------------------------------------------
 # Figure 2: schematics of the four systems of the numerical experiments
 # ---------------------------------------------------------------------------
@@ -359,5 +395,6 @@ def fig_systems():
 
 if __name__ == "__main__":
     fig_subspace_geometry()
+    fig_subspace_distance()
     fig_systems()
     print("written to", OUT)
